@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LORI în AR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+  /* Layout: one full-height stage (the figure), a slim bottom dock with the AR action and status. Single deliberate "Pop box blue" look. */
+  :root {
+    --stage: #1f4f9e;
+    --stage-deep: #163a77;
+    --ink: #ffffff;
+    --ink-soft: rgba(255,255,255,.78);
+    --pop-yellow: #ffc629;
+    --pop-red: #e2231a;
+    --display: "Archivo Black", "Arial Black", system-ui, sans-serif;
+    --body: "Inter", system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(120% 80% at 50% 35%, var(--stage) 0%, var(--stage-deep) 100%);
+    background-color: var(--stage-deep);
+    color: var(--ink); font-family: var(--body); overflow: hidden;
+  }
+  .app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+  header {
+    padding-block: 14px 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .name {
+    font-family: var(--display); font-size: clamp(26px, 7vw, 40px); letter-spacing: .01em; line-height: 1;
+    background: var(--pop-red); padding: 6px 14px 4px; transform: skew(-6deg); display: inline-block;
+  }
+  .name span { display: inline-block; transform: skew(6deg); }
+  .spec { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; letter-spacing: .04em; text-transform: uppercase; }
+  model-viewer { width: 100%; height: 100%; min-height: 0; --poster-color: transparent; background: transparent; }
+  model-viewer:focus-visible { outline: 2px solid var(--pop-yellow); outline-offset: -4px; }
+  .progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 14px; color: var(--ink-soft); }
+  .dock {
+    padding-block: 12px 18px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; justify-items: center; gap: 10px; text-align: center;
+  }
+  .ar-btn {
+    font: 700 17px/1 var(--body); color: #141414; background: var(--pop-yellow);
+    border: 0; border-radius: 999px; padding: 16px 28px; cursor: pointer;
+    box-shadow: 0 4px 0 #b88a00, 0 10px 24px rgba(0,0,0,.25);
+  }
+  .ar-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b88a00; }
+  .ar-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .note { font-size: 13.5px; color: var(--ink-soft); max-width: 46ch; line-height: 1.45; text-wrap: balance; }
+  .note strong { color: var(--ink); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .ar-btn:active { transform: none; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="name"><span>LORI</span></div>
+    <div class="spec">Pop! custom · 7,9 × 10,2 × 6,1 cm</div>
+  </header>
+
+  <model-viewer id="mv" src="lori.glb" alt="Figurina Pop LORI: păr castaniu lung, halat alb, uniformă medicală albastră, stetoscop și o pisică albă"
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+    camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
+    shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral"
+    camera-orbit="0deg 78deg auto" interaction-prompt="none">
+    <div class="progress" slot="progress-bar" id="progress">Se încarcă modelul…</div>
+    <button slot="ar-button" class="ar-btn" id="arBtn">Pune-o pe masă (AR)</button>
+  </model-viewer>
+
+  <div class="dock">
+    <p class="note" id="note">Rotește figurina cu degetul. Pe telefon, butonul galben o așază în camera ta, la mărime reală.</p>
+  </div>
+</div>
+
+<script>
+  const mv = document.getElementById('mv');
+  const note = document.getElementById('note');
+  const progress = document.getElementById('progress');
+  mv.addEventListener('progress', (e) => {
+    const p = Math.round((e.detail.totalProgress || 0) * 100);
+    progress.textContent = p < 100 ? `Se încarcă modelul… ${p}%` : '';
+    progress.hidden = p >= 100;
+  });
+  mv.addEventListener('load', () => {
+    progress.hidden = true;
+    if (!mv.canActivateAR) {
+      note.innerHTML = '<strong>AR nu e disponibil în acest ecran.</strong> Deschide pagina pe un telefon. Dacă butonul nu apare nici acolo, aplicația care afișează pagina blochează camera.';
+    }
+  });
+  mv.addEventListener('error', () => {
+    progress.hidden = false;
+    progress.textContent = 'Modelul nu s-a putut încărca. Reîncarcă pagina.';
+  });
+  mv.addEventListener('ar-status', (e) => {
+    if (e.detail.status === 'failed') {
+      note.innerHTML = '<strong>AR nu a pornit aici.</strong> Aplicația care afișează pagina nu permite accesul la cameră. Încearcă din Safari (iPhone) sau Chrome (Android).';
+    }
+  });
+</script>
+</body>
+</html>
